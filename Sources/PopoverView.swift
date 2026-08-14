@@ -60,7 +60,7 @@ struct PopoverView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No project yet")
                         .font(.callout)
-                    Text("Register a repo. Local worktrees show up automatically — you don’t add those separately.")
+                    Text("Add a git repo. Worktrees show up automatically — you don’t add those separately.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -117,6 +117,9 @@ struct PopoverView: View {
 
     private var settingsSection: some View {
         VStack(spacing: 0) {
+            SettingsButtonRow(title: "Add project") {
+                model.registerProject()
+            }
             SettingsToggleRow(
                 title: "Open at login",
                 isOn: Binding(
@@ -131,9 +134,6 @@ struct PopoverView: View {
                 model.checkForUpdates(automatic: false)
             }
             .disabled(model.isUpdateInFlight)
-            SettingsButtonRow(title: "Register project…") {
-                model.registerProject()
-            }
             SettingsButtonRow(title: "Quit Sideload", isDestructive: false) {
                 model.quit()
             }

@@ -272,7 +272,7 @@ final class AppModel {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Register"
+        panel.prompt = "Add"
         panel.message = "Pick the repo (or its android/ folder). Worktrees are discovered automatically."
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -293,7 +293,7 @@ final class AppModel {
             }
             persist()
             refreshCheckouts()
-            status = "Registered \(project.name)"
+            status = "Added \(project.name)"
         } catch {
             status = error.localizedDescription
         }
@@ -335,6 +335,10 @@ final class AppModel {
             }
             if release.build <= UpdateService.currentBuild {
                 updatePhase = automatic ? .idle : .upToDate
+                return
+            }
+            if automatic && UpdateService.isLocalBuildNewer(than: release) {
+                updatePhase = .idle
                 return
             }
             updatePhase = .installing(release.displayVersion)

@@ -5,6 +5,7 @@ struct AppRelease: Equatable {
     var build: Int
     var displayVersion: String
     var assetURL: URL
+    var publishedAt: Date?
 }
 
 enum UpdateService {
@@ -33,6 +34,8 @@ enum UpdateService {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 15
 
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw CommandError(message: "Could not reach GitHub")
@@ -42,7 +45,7 @@ enum UpdateService {
             throw CommandError(message: "GitHub returned \(http.statusCode)")
         }
 
-        let decoded = try JSONDecoder().decode(GitHubRelease.self, from: data)
+        let decoded = try decoder.decode(GitHubRelease.self, from: data)
         if decoded.draft || decoded.prerelease { return nil }
         guard let asset = decoded.assets.first(where: { $0.name == assetName }) else {
             throw CommandError(message: "Latest release has no \(assetName)")
@@ -54,8 +57,18 @@ enum UpdateService {
             tag: decoded.tagName,
             build: build,
             displayVersion: displayVersion(tag: decoded.tagName, build: build),
-            assetURL: asset.browserDownloadUrl
+            assetURL: asset.browserDownloadUrl,
+            publishedAt: decoded.publishedAt
         )
+    }
+
+    static func isLocalBuildNewer(than release: AppRelease) -> Bool {
+        guard let published = release.publishedAt else { return false }
+        let path = Bundle.main.bundlePath
+        guard let mtime = try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date else {
+            return false
+        }
+        return mtime > published
     }
 
     static func downloadAndInstall(_ release: AppRelease) async throws {
@@ -127,12 +140,14 @@ private struct GitHubRelease: Decodable {
     var tagName: String
     var draft: Bool
     var prerelease: Bool
+    var publishedAt: Date?
     var assets: [Asset]
 
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
         case draft
         case prerelease
+        case publishedAt = "published_at"
         case assets
     }
 

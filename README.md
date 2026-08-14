@@ -1,6 +1,6 @@
 # Sideload
 
-A macOS menu bar app that builds and installs Android debug APKs onto an emulator or device. Register a git repo, then install from the main checkout or any local worktree — without changing that checkout.
+A macOS menu bar app that builds and installs Android debug APKs onto an emulator or device. Add a git repo, then install from the main checkout or any local worktree — without changing that checkout.
 
 Worktrees are discovered with `git worktree list`. They are not registered separately.
 
@@ -16,7 +16,7 @@ Requires macOS 14+, a JDK (Android Studio’s JBR is detected automatically), an
 
 ## Use
 
-1. Register a repo (the folder with `.git`, or its `android/` directory).
+1. Add a repo (the folder with `.git`, or its `android/` directory).
 2. Switch the main checkout’s branch if you want to install from that folder.
 3. Or open **Worktrees**, search, and install from an existing local worktree.
 4. If nothing is connected, Sideload starts the default AVD.

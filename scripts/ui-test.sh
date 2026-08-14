@@ -42,7 +42,7 @@ EOF
 echo "INFO  UI dump:"
 echo "$UI_DUMP" | tr ',' '\n' | sed 's/^/      /' | head -80
 
-echo "$UI_DUMP" | grep -qi "Install\|Register project" && pass "shows project actions" || fail "Install/Register missing from popover"
+echo "$UI_DUMP" | grep -qi "Install\|Add project" && pass "shows project actions" || fail "Install/Add project missing from popover"
 echo "$UI_DUMP" | grep -qi "Start\|Stop\|No devices\|Default" && pass "shows device section" || fail "device section missing from popover"
 
 # Click the project ellipsis if a project row is present.
