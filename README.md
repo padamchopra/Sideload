@@ -10,11 +10,13 @@ Worktrees are discovered with `git worktree list`. They are not registered separ
 
 ## Install
 
+Download **Sideload.dmg** from [Releases](https://github.com/padamchopra/Sideload/releases), open it, and drag Sideload into Applications.
+
+Or build locally:
+
 ```sh
 make install
 ```
-
-This builds a release binary and opens `/Applications/Sideload.app`.
 
 Requires macOS 14+, a JDK (Android Studio’s JBR is detected automatically), and the Android SDK (`~/Library/Android/sdk` or `ANDROID_HOME`).
 

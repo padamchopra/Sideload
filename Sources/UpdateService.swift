@@ -5,12 +5,13 @@ struct AppRelease: Equatable {
     var build: Int
     var displayVersion: String
     var assetURL: URL
+    var assetName: String
     var publishedAt: Date?
 }
 
 enum UpdateService {
     static let repository = "padamchopra/Sideload"
-    static let assetName = "Sideload.zip"
+    static let preferredAssets = ["Sideload.dmg", "Sideload.zip"]
 
     static var currentBuild: Int {
         buildNumber(from: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0") ?? 0
@@ -47,8 +48,8 @@ enum UpdateService {
 
         let decoded = try decoder.decode(GitHubRelease.self, from: data)
         if decoded.draft || decoded.prerelease { return nil }
-        guard let asset = decoded.assets.first(where: { $0.name == assetName }) else {
-            throw CommandError(message: "Latest release has no \(assetName)")
+        guard let asset = preferredAssets.compactMap({ name in decoded.assets.first(where: { $0.name == name }) }).first else {
+            throw CommandError(message: "Latest release has no Sideload.dmg")
         }
         guard let build = buildNumber(from: decoded.tagName) else {
             throw CommandError(message: "Could not parse version \(decoded.tagName)")
@@ -58,6 +59,7 @@ enum UpdateService {
             build: build,
             displayVersion: displayVersion(tag: decoded.tagName, build: build),
             assetURL: asset.browserDownloadUrl,
+            assetName: asset.name,
             publishedAt: decoded.publishedAt
         )
     }
@@ -81,20 +83,23 @@ enum UpdateService {
             throw CommandError(message: "Download failed (\(http.statusCode))")
         }
 
-        let zip = work.appendingPathComponent(assetName)
-        if FileManager.default.fileExists(atPath: zip.path) {
-            try FileManager.default.removeItem(at: zip)
+        let archive = work.appendingPathComponent(release.assetName)
+        if FileManager.default.fileExists(atPath: archive.path) {
+            try FileManager.default.removeItem(at: archive)
         }
-        try FileManager.default.moveItem(at: downloaded, to: zip)
+        try FileManager.default.moveItem(at: downloaded, to: archive)
 
         let hostEnv = ProcessInfo.processInfo.environment
-        _ = try ProcessRunner.runSync(
-            executable: "/usr/bin/ditto",
-            arguments: ["-x", "-k", zip.path, work.path],
-            environment: hostEnv
-        )
-
         let app = work.appendingPathComponent("Sideload.app")
+        if release.assetName.hasSuffix(".dmg") {
+            try extractApp(fromDMG: archive, to: app, environment: hostEnv)
+        } else {
+            _ = try ProcessRunner.runSync(
+                executable: "/usr/bin/ditto",
+                arguments: ["-x", "-k", archive.path, work.path],
+                environment: hostEnv
+            )
+        }
         guard FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/MacOS/Sideload").path) else {
             throw CommandError(message: "Downloaded archive did not contain Sideload.app")
         }
@@ -123,6 +128,35 @@ enum UpdateService {
             executable: "/bin/bash",
             arguments: [script.path],
             environment: hostEnv
+        )
+    }
+
+    private static func extractApp(fromDMG dmg: URL, to destination: URL, environment: [String: String]) throws {
+        let mount = dmg.deletingLastPathComponent().appendingPathComponent("volume")
+        try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
+        defer {
+            _ = try? ProcessRunner.runSync(
+                executable: "/usr/bin/hdiutil",
+                arguments: ["detach", mount.path, "-quiet", "-force"],
+                environment: environment
+            )
+        }
+        _ = try ProcessRunner.runSync(
+            executable: "/usr/bin/hdiutil",
+            arguments: ["attach", dmg.path, "-nobrowse", "-readonly", "-quiet", "-mountpoint", mount.path],
+            environment: environment
+        )
+        let mountedApp = mount.appendingPathComponent("Sideload.app")
+        guard FileManager.default.fileExists(atPath: mountedApp.appendingPathComponent("Contents/MacOS/Sideload").path) else {
+            throw CommandError(message: "Disk image did not contain Sideload.app")
+        }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        _ = try ProcessRunner.runSync(
+            executable: "/usr/bin/ditto",
+            arguments: [mountedApp.path, destination.path],
+            environment: environment
         )
     }
 

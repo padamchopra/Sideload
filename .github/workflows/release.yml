@@ -25,15 +25,12 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 0.$VERSION" Resources/Info.plist
 
       - name: Package app
-        run: make package
-
-      - name: Zip
-        run: ditto -c -k --keepParent dist/Sideload.app dist/Sideload.zip
+        run: make dmg
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ github.run_number }}" dist/Sideload.zip \
+          gh release create "v${{ github.run_number }}" dist/Sideload.dmg \
             --title "Sideload 0.${{ github.run_number }}" \
             --generate-notes
