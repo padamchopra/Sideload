@@ -474,7 +474,10 @@ private struct WorktreePickerButton: View {
                     }
                 }
             }
-            .frame(width: 340, height: 320)
+            .frame(
+                width: 300,
+                height: min(320, 56 + CGFloat(max(filtered.count, 1)) * 44)
+            )
             .onAppear {
                 query = ""
                 searchFocused = true

@@ -43,3 +43,4 @@ test:
 
 screenshots: quit package
 	$(APP)/Contents/MacOS/Sideload --screenshots "$(CURDIR)/docs/screenshots"
+	sips --resampleWidth 720 "$(CURDIR)/docs/screenshots/popover.png" "$(CURDIR)/docs/screenshots/worktrees.png" >/dev/null

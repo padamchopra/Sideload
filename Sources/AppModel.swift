@@ -22,6 +22,8 @@ final class AppModel {
     var installingCheckoutID: String?
     var busyDeviceID: String?
     var screenshotWorktreesOpen = false
+    var screenshotMode = false
+    var fixtureDevices: [DeviceItem]?
     var updatePhase: UpdatePhase = .idle
 
     var updateRowTitle: String {
@@ -55,6 +57,7 @@ final class AppModel {
     }
 
     var devices: [DeviceItem] {
+        if let fixtureDevices { return fixtureDevices }
         var items: [DeviceItem] = []
         var claimedSerials = Set<String>()
 
@@ -145,6 +148,7 @@ final class AppModel {
     }
 
     func refresh() async {
+        if screenshotMode { return }
         async let avdList = EmulatorService.listAvds()
         async let deviceList = AdbService.devices()
         avds = await avdList
@@ -463,7 +467,59 @@ final class AppModel {
         checkouts = next
     }
 
+    func applyScreenshotFixture() {
+        screenshotMode = true
+        lastRunFailed = false
+        log = ""
+        logExpanded = false
+        status = nil
+        updatePhase = .idle
+        isBusy = false
+        installingCheckoutID = nil
+        busyDeviceID = nil
+        launchAtLoginEnabled = false
+        defaultAvd = "Pixel_9_Pro"
+        selectedSerial = "emulator-5554"
+        fixtureDevices = [
+            DeviceItem(
+                id: "avd:Pixel_9_Pro",
+                title: "Pixel 9 Pro",
+                subtitle: "AVD",
+                serial: "emulator-5554",
+                kind: .avd,
+                avdName: "Pixel_9_Pro",
+                isRunning: true,
+                isDefault: true
+            )
+        ]
+        let project = RegisteredProject(
+            name: "Acme",
+            mainPath: "/Users/demo/acme",
+            gradleRootRelative: "android"
+        )
+        projects = [project]
+        let gradle = URL(fileURLWithPath: "/Users/demo/acme/android")
+        func tree(_ label: String, path: String, main: Bool = false) -> Checkout {
+            Checkout(
+                path: URL(fileURLWithPath: path),
+                label: label,
+                subtitle: path.replacingOccurrences(of: "/Users/demo", with: "~"),
+                isMain: main,
+                gradleRoot: gradle,
+                branch: label
+            )
+        }
+        checkouts[project.id] = [
+            tree("main", path: "/Users/demo/acme", main: true),
+            tree("feature-login", path: "/Users/demo/.t3/worktrees/acme/feature-login"),
+            tree("fix-offline-sync", path: "/Users/demo/.t3/worktrees/acme/fix-offline-sync"),
+            tree("pr-1842", path: "/Users/demo/.codex/worktrees/1842/acme"),
+            tree("onboarding-carousel", path: "/Users/demo/.t3/worktrees/acme/onboarding-carousel")
+        ]
+    }
+
     private func persist() {
+        guard !screenshotMode else { return }
         ProjectStore.save(AppConfig(
             projects: projects,
             lastUsedAvd: lastUsedAvd,

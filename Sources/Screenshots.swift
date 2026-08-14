@@ -8,14 +8,7 @@ enum Screenshots {
         let dir = outputDirectory()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
-        delegate.model.lastRunFailed = false
-        delegate.model.log = ""
-        delegate.model.logExpanded = false
-        delegate.model.status = nil
-        delegate.model.updatePhase = .idle
-        delegate.model.screenshotWorktreesOpen = false
-
-        await delegate.model.refresh()
+        delegate.model.applyScreenshotFixture()
         NSApp.activate(ignoringOtherApps: true)
         delegate.showPopover()
         try? await Task.sleep(for: .milliseconds(500))

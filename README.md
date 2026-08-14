@@ -4,13 +4,9 @@ A macOS menu bar app that builds and installs Android debug APKs onto an emulato
 
 Worktrees are discovered with `git worktree list`. They are not registered separately.
 
-<p align="center">
-  <img src="docs/screenshots/popover.png" width="280" alt="Sideload popover: emulator, project, and Install">
-</p>
+<img src="docs/screenshots/popover.png" width="360" alt="Sideload popover with a running emulator and Install">
 
-<p align="center">
-  <img src="docs/screenshots/worktrees.png" width="340" alt="Search local worktrees and install from any of them">
-</p>
+<img src="docs/screenshots/worktrees.png" width="360" alt="Search worktrees and install from any of them">
 
 ## Install
 
