@@ -33,6 +33,9 @@ enum SelfTest {
         check("parse worktree count", parsed.count == 3, "got \(parsed.count)")
         let main = URL(fileURLWithPath: "/tmp/mobile")
         check("label strips agent prefix", Git.label(for: parsed[1], mainPath: main) == "feature-login", Git.label(for: parsed[1], mainPath: main))
+        check("update build from v12", UpdateService.buildNumber(from: "v12") == 12)
+        check("update build from 0.7", UpdateService.buildNumber(from: "0.7") == 7)
+        check("update build from v0.3", UpdateService.buildNumber(from: "v0.3") == 3)
         check("label main branch", Git.label(for: parsed[0], mainPath: main) == "main", Git.label(for: parsed[0], mainPath: main))
         check("label detached includes hash", Git.label(for: parsed[2], mainPath: main).contains("89abcde"), Git.label(for: parsed[2], mainPath: main))
 

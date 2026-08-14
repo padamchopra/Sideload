@@ -19,6 +19,29 @@ final class AppModel {
     var logExpanded = false
     var launchAtLoginEnabled = LaunchAtLogin.isEnabled
     var installingCheckoutID: String?
+    var updatePhase: UpdatePhase = .idle
+
+    var updateRowTitle: String {
+        switch updatePhase {
+        case .idle, .failed:
+            return "Check for updates"
+        case .checking:
+            return "Checking…"
+        case .upToDate:
+            return "Up to date"
+        case .installing(let version):
+            return "Installing \(version)…"
+        }
+    }
+
+    var isUpdateInFlight: Bool {
+        switch updatePhase {
+        case .checking, .installing:
+            return true
+        default:
+            return false
+        }
+    }
 
     var hasMultipleRunningDevices: Bool {
         devices.filter { $0.isRunning && $0.serial != nil }.count > 1
@@ -295,6 +318,42 @@ final class AppModel {
         NSApp.terminate(nil)
     }
 
+    func checkForUpdates(automatic: Bool) {
+        Task { await performUpdateCheck(automatic: automatic) }
+    }
+
+    private func performUpdateCheck(automatic: Bool) async {
+        if case .checking = updatePhase { return }
+        if case .installing = updatePhase { return }
+        if automatic && isBusy { return }
+
+        updatePhase = .checking
+        do {
+            guard let release = try await UpdateService.latestRelease() else {
+                updatePhase = automatic ? .idle : .upToDate
+                return
+            }
+            if release.build <= UpdateService.currentBuild {
+                updatePhase = automatic ? .idle : .upToDate
+                return
+            }
+            updatePhase = .installing(release.displayVersion)
+            status = "Updating to \(release.displayVersion)…"
+            lastRunFailed = false
+            try await UpdateService.downloadAndInstall(release)
+            status = "Restarting…"
+            NSApp.terminate(nil)
+        } catch {
+            updatePhase = .failed(error.localizedDescription)
+            if !automatic {
+                status = error.localizedDescription
+                lastRunFailed = true
+            } else {
+                updatePhase = .idle
+            }
+        }
+    }
+
     private func ensureTargetSerial() async throws -> String {
         if let selectedSerial,
            adbDevices.contains(where: { $0.serial == selectedSerial && $0.state == "device" }) {
@@ -370,6 +429,14 @@ final class AppModel {
         }
     }
 
+}
+
+enum UpdatePhase: Equatable {
+    case idle
+    case checking
+    case upToDate
+    case installing(String)
+    case failed(String)
 }
 
 struct DeviceItem: Identifiable, Equatable {

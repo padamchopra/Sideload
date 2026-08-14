@@ -123,6 +123,13 @@ struct PopoverView: View {
                     set: { model.setLaunchAtLogin($0) }
                 )
             )
+            SettingsButtonRow(
+                title: model.updateRowTitle,
+                detail: UpdateService.currentDisplayVersion
+            ) {
+                model.checkForUpdates(automatic: false)
+            }
+            .disabled(model.isUpdateInFlight)
             SettingsButtonRow(title: "Register project…") {
                 model.registerProject()
             }
@@ -481,6 +488,7 @@ private struct SettingsToggleRow: View {
 
 private struct SettingsButtonRow: View {
     var title: String
+    var detail: String? = nil
     var isDestructive: Bool = false
     var action: () -> Void
 
@@ -490,7 +498,12 @@ private struct SettingsButtonRow: View {
                 Text(title)
                     .font(.callout)
                     .foregroundStyle(isDestructive ? .red : .primary)
-                Spacer()
+                Spacer(minLength: 8)
+                if let detail {
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.vertical, 6)
             .contentShape(Rectangle())

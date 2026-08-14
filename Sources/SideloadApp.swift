@@ -67,6 +67,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 try? await Task.sleep(for: .milliseconds(400))
                 await UITest.run(delegate: self)
             }
+        } else {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                self.model.checkForUpdates(automatic: true)
+            }
         }
     }
 

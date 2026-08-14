@@ -21,6 +21,8 @@ Requires macOS 14+, a JDK (Android Studio’s JBR is detected automatically), an
 3. Or open **Worktrees**, search, and install from an existing local worktree.
 4. If nothing is connected, Sideload starts the default AVD.
 
+Merges to `main` publish a GitHub Release. Sideload checks that repo on launch and from **Check for updates**, then downloads and replaces `/Applications/Sideload.app`.
+
 ```sh
 make test    # --self-test
 make run     # debug build, then open
