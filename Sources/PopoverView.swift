@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 struct PopoverView: View {
     @Environment(AppModel.self) private var model
 
@@ -142,6 +143,7 @@ struct PopoverView: View {
     }
 }
 
+@MainActor
 private struct DeviceRow: View {
     @Environment(AppModel.self) private var model
     var device: DeviceItem
@@ -217,6 +219,7 @@ private struct DeviceRow: View {
     }
 }
 
+@MainActor
 private struct ProjectRow: View {
     @Environment(AppModel.self) private var model
     var project: RegisteredProject
@@ -288,6 +291,7 @@ private struct ProjectRow: View {
     }
 }
 
+@MainActor
 private struct BranchPicker: View {
     var current: String
     var currentLabel: String
@@ -375,6 +379,7 @@ private struct BranchPicker: View {
     }
 }
 
+@MainActor
 private struct WorktreePickerButton: View {
     var worktrees: [Checkout]
     var isBusy: Bool
@@ -464,6 +469,7 @@ private struct WorktreePickerButton: View {
     }
 }
 
+@MainActor
 private struct SettingsToggleRow: View {
     var title: String
     @Binding var isOn: Bool
@@ -486,6 +492,7 @@ private struct SettingsToggleRow: View {
     }
 }
 
+@MainActor
 private struct SettingsButtonRow: View {
     var title: String
     var detail: String? = nil
@@ -512,6 +519,7 @@ private struct SettingsButtonRow: View {
     }
 }
 
+@MainActor
 private struct SettingsCheckmark: View {
     var isOn: Bool
 
@@ -538,6 +546,7 @@ private struct SizeKey: PreferenceKey {
     }
 }
 
+@MainActor
 private struct PopoverSizeSync: View {
     var body: some View {
         GeometryReader { geo in

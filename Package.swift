@@ -13,7 +13,10 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Sideload",
-            path: "Sources"
+            path: "Sources",
+            swiftSettings: [
+                .unsafeFlags(["-swift-version", "5"])
+            ]
         )
     ]
 )

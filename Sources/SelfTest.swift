@@ -50,22 +50,21 @@ enum SelfTest {
             check("emulator exists", false, AndroidEnvironment.emulator)
         }
 
-        var avdNames: [String] = []
-        var adbSummary = "none"
+        let probe = DeviceProbe()
         let group = DispatchGroup()
         group.enter()
         Task {
             let avds = await EmulatorService.listAvds()
-            avdNames = avds.map(\.name)
+            probe.avdNames = avds.map(\.name)
             let devices = await AdbService.devices()
             if !devices.isEmpty {
-                adbSummary = devices.map { "\($0.serial)=\($0.state)" }.joined(separator: ", ")
+                probe.adbSummary = devices.map { "\($0.serial)=\($0.state)" }.joined(separator: ", ")
             }
             group.leave()
         }
         _ = group.wait(timeout: .now() + 20)
-        print("INFO  AVDs: \(avdNames.isEmpty ? "none" : avdNames.joined(separator: ", "))")
-        print("INFO  adb devices: \(adbSummary)")
+        print("INFO  AVDs: \(probe.avdNames.isEmpty ? "none" : probe.avdNames.joined(separator: ", "))")
+        print("INFO  adb devices: \(probe.adbSummary)")
 
         print("INFO  status-item persistence")
         let app = NSApplication.shared
@@ -102,4 +101,9 @@ enum SelfTest {
             exit(1)
         }
     }
+}
+
+private final class DeviceProbe: @unchecked Sendable {
+    var avdNames: [String] = []
+    var adbSummary = "none"
 }
