@@ -10,7 +10,9 @@ struct PopoverView: View {
                 devicesSection
                 projectsSection
                 if model.isBusy || model.lastRunFailed || model.logExpanded {
-                    statusSection
+                    if model.busyDeviceID == nil {
+                        statusSection
+                    }
                 }
             }
             .padding(.horizontal, 14)
@@ -47,7 +49,8 @@ struct PopoverView: View {
                         isSelected: model.hasMultipleRunningDevices
                             && device.serial != nil
                             && device.serial == model.selectedSerial,
-                        isBusy: model.isBusy
+                        isBusy: model.isBusy,
+                        isActing: model.busyDeviceID == device.id
                     )
                 }
             }
@@ -149,6 +152,7 @@ private struct DeviceRow: View {
     var device: DeviceItem
     var isSelected: Bool
     var isBusy: Bool
+    var isActing: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -183,7 +187,10 @@ private struct DeviceRow: View {
             }
             Spacer(minLength: 8)
             if device.kind == .avd {
-                if device.isRunning, let serial = device.serial {
+                if isActing {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if device.isRunning, let serial = device.serial {
                     Button("Stop") {
                         model.stop(serial: serial)
                     }

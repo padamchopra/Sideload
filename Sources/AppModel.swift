@@ -7,6 +7,7 @@ final class AppModel {
     var avds: [AndroidVirtualDevice] = []
     var adbDevices: [AdbDevice] = []
     var avdSerials: [String: String] = [:]
+    var serialAvds: [String: String] = [:]
     var projects: [RegisteredProject] = []
     var checkouts: [UUID: [Checkout]] = [:]
     var selectedSerial: String?
@@ -19,6 +20,7 @@ final class AppModel {
     var logExpanded = false
     var launchAtLoginEnabled = LaunchAtLogin.isEnabled
     var installingCheckoutID: String?
+    var busyDeviceID: String?
     var updatePhase: UpdatePhase = .idle
 
     var updateRowTitle: String {
@@ -72,15 +74,19 @@ final class AppModel {
 
         for device in adbDevices where device.state == "device" && !claimedSerials.contains(device.serial) {
             if device.isEmulator {
+                let avd = serialAvds[device.serial]
+                if let avd, avds.contains(where: { $0.name == avd }) {
+                    continue
+                }
                 items.append(DeviceItem(
-                    id: "emu:\(device.serial)",
-                    title: device.serial,
+                    id: avd.map { "avd:\($0)" } ?? "emu:\(device.serial)",
+                    title: Self.avdDisplayName(avd) ?? device.serial,
                     subtitle: "emulator",
                     serial: device.serial,
                     kind: .avd,
-                    avdName: nil,
+                    avdName: avd,
                     isRunning: true,
-                    isDefault: false
+                    isDefault: avd != nil && defaultAvd == avd
                 ))
             } else {
                 items.append(DeviceItem(
@@ -96,19 +102,34 @@ final class AppModel {
             }
         }
 
-        for device in adbDevices where device.state != "device" {
+        for device in adbDevices where device.state != "device" && !device.isEmulator {
             items.append(DeviceItem(
                 id: "state:\(device.serial)",
                 title: device.serial,
                 subtitle: device.state,
                 serial: device.serial,
-                kind: device.isEmulator ? .avd : .physical,
+                kind: .physical,
                 avdName: nil,
                 isRunning: false,
                 isDefault: false
             ))
         }
         return items
+    }
+
+    private static func avdDisplayName(_ avd: String?) -> String? {
+        guard let avd, !avd.isEmpty else { return nil }
+        return avd.replacingOccurrences(of: "_", with: " ")
+    }
+
+    private func canonicalAvdName(_ raw: String) -> String {
+        let underscored = raw.replacingOccurrences(of: " ", with: "_")
+        if let match = avds.first(where: {
+            $0.name == raw || $0.name == underscored || $0.displayName.caseInsensitiveCompare(raw) == .orderedSame
+        }) {
+            return match.name
+        }
+        return underscored
     }
 
     private var installTask: Task<Void, Never>?
@@ -128,13 +149,32 @@ final class AppModel {
         avds = await avdList
         adbDevices = await deviceList
 
+        let previousSerials = avdSerials
+        let previousNames = serialAvds
+        let present = Set(adbDevices.map(\.serial))
+
         var mapping: [String: String] = [:]
-        for device in adbDevices where device.isEmulator && device.state == "device" {
-            if let name = await AdbService.avdName(for: device.serial) {
-                mapping[name] = device.serial
+        var names: [String: String] = [:]
+        for device in adbDevices where device.isEmulator {
+            if let raw = await AdbService.avdName(for: device.serial) {
+                let name = canonicalAvdName(raw)
+                names[device.serial] = name
+                if device.state == "device" {
+                    mapping[name] = device.serial
+                }
+            }
+        }
+        for (serial, name) in previousNames where present.contains(serial) && names[serial] == nil {
+            names[serial] = name
+        }
+        for (name, serial) in previousSerials where mapping[name] == nil && present.contains(serial) {
+            if adbDevices.contains(where: { $0.serial == serial && $0.state == "device" }) {
+                mapping[name] = serial
+                names[serial] = names[serial] ?? name
             }
         }
         avdSerials = mapping
+        serialAvds = names
         refreshCheckouts()
 
         if defaultAvd == nil || !(avds.contains { $0.name == defaultAvd }) {
@@ -165,7 +205,8 @@ final class AppModel {
 
     func start(avd: String) {
         guard !isBusy else { return }
-        runExclusive(status: "Starting \(avd.replacingOccurrences(of: "_", with: " "))…") {
+        busyDeviceID = "avd:\(avd)"
+        runExclusive {
             try EmulatorService.start(avd: avd)
             let serial = try await EmulatorService.waitUntilRunning(avd: avd)
             self.selectedSerial = serial
@@ -176,7 +217,8 @@ final class AppModel {
 
     func stop(serial: String) {
         guard !isBusy else { return }
-        runExclusive(status: "Stopping \(serial)…") {
+        busyDeviceID = devices.first(where: { $0.serial == serial })?.id ?? "emu:\(serial)"
+        runExclusive {
             try await AdbService.killEmulator(serial: serial)
             try await Task.sleep(for: .seconds(1))
             await self.refresh()
@@ -389,9 +431,11 @@ final class AppModel {
         return serial
     }
 
-    private func runExclusive(status: String, work: @escaping () async throws -> Void) {
+    private func runExclusive(status: String? = nil, work: @escaping () async throws -> Void) {
         isBusy = true
-        self.status = status
+        if let status {
+            self.status = status
+        }
         installTask = Task {
             do {
                 try await work()
@@ -406,6 +450,7 @@ final class AppModel {
             }
             self.isBusy = false
             self.installingCheckoutID = nil
+            self.busyDeviceID = nil
         }
     }
 
