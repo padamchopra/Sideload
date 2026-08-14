@@ -4,6 +4,14 @@ A macOS menu bar app that builds and installs Android debug APKs onto an emulato
 
 Worktrees are discovered with `git worktree list`. They are not registered separately.
 
+<p align="center">
+  <img src="docs/screenshots/popover.png" width="280" alt="Sideload popover: emulator, project, and Install">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/worktrees.png" width="340" alt="Search local worktrees and install from any of them">
+</p>
+
 ## Install
 
 ```sh
@@ -24,6 +32,7 @@ Requires macOS 14+, a JDK (Android Studio’s JBR is detected automatically), an
 Merges to `main` publish a GitHub Release. Sideload checks that repo on launch and from **Check for updates**, then downloads and replaces `/Applications/Sideload.app`.
 
 ```sh
-make test    # --self-test
-make run     # debug build, then open
+make test         # --self-test
+make run          # debug build, then open
+make screenshots  # refresh docs/screenshots
 ```

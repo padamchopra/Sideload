@@ -388,6 +388,7 @@ private struct BranchPicker: View {
 
 @MainActor
 private struct WorktreePickerButton: View {
+    @Environment(AppModel.self) private var model
     var worktrees: [Checkout]
     var isBusy: Bool
     var installingID: String?
@@ -422,7 +423,13 @@ private struct WorktreePickerButton: View {
         }
         .buttonStyle(.plain)
         .help("Install from a local worktree without changing the main checkout")
-        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+        .popover(isPresented: Binding(
+            get: { isOpen || model.screenshotWorktreesOpen },
+            set: { open in
+                isOpen = open
+                if !open { model.screenshotWorktreesOpen = false }
+            }
+        ), arrowEdge: .bottom) {
             VStack(spacing: 0) {
                 TextField("Search worktrees", text: $query)
                     .textFieldStyle(.roundedBorder)

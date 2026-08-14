@@ -5,7 +5,7 @@ APP := dist/Sideload.app
 INSTALL_APP := /Applications/Sideload.app
 BUNDLE := ./scripts/bundle-app.sh
 
-.PHONY: build release package app run install quit clean test
+.PHONY: build release package app run install quit clean test screenshots
 
 build:
 	swift build --product Sideload
@@ -40,3 +40,6 @@ install: quit package
 test:
 	swift build --product Sideload
 	$(DEBUG_BIN) --self-test
+
+screenshots: quit package
+	$(APP)/Contents/MacOS/Sideload --screenshots "$(CURDIR)/docs/screenshots"

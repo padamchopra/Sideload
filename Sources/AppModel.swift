@@ -21,6 +21,7 @@ final class AppModel {
     var launchAtLoginEnabled = LaunchAtLogin.isEnabled
     var installingCheckoutID: String?
     var busyDeviceID: String?
+    var screenshotWorktreesOpen = false
     var updatePhase: UpdatePhase = .idle
 
     var updateRowTitle: String {
